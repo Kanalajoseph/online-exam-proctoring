@@ -1,3 +1,5 @@
+import { API_URL } from './config.js';
+
 const TOKEN_KEY = 'proctor.token';
 const USER_KEY = 'proctor.user';
 
@@ -22,7 +24,7 @@ export class ApiError extends Error {
 export async function api(path, { method = 'GET', body } = {}) {
   let res;
   try {
-    res = await fetch('/api' + path, {
+    res = await fetch(API_URL + '/api' + path, {
       method,
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -31,7 +33,9 @@ export async function api(path, { method = 'GET', body } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError('Cannot reach the server. Is it running?', 0);
+    throw new ApiError(API_URL
+      ? 'Cannot reach the server. If it was idle it may be waking up — wait about 30 seconds and try again.'
+      : 'Cannot reach the server. Is it running?', 0);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

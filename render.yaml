@@ -1,12 +1,13 @@
-# Render Blueprint: one web service (API + Socket.IO + built React app) and a PostgreSQL database.
-# Deploy: Render dashboard → New → Blueprint → pick this GitHub repo → Apply.
+# Render Blueprint for the BACKEND: Express API + Socket.IO live feed + PostgreSQL.
+# The React frontend is deployed separately on Vercel (see client/vercel.json).
+# Deploy: Render dashboard -> New -> Blueprint -> pick this GitHub repo -> Apply.
 services:
   - type: web
-    name: proctoreye
+    name: proctoreye-api
     runtime: node
     plan: free
-    buildCommand: npm run build
-    startCommand: npm start
+    buildCommand: npm --prefix server install --omit=dev
+    startCommand: node server/src/index.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
@@ -19,6 +20,9 @@ services:
         fromDatabase:
           name: proctoreye-db
           property: connectionString
+      # Browser origins allowed to call the API. Covers every *.vercel.app deployment.
+      - key: CLIENT_ORIGIN
+        value: https://*.vercel.app,http://localhost:5173
 
 databases:
   - name: proctoreye-db

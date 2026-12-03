@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { api, session } from './api.js';
+import { API_URL } from './config.js';
 
 /** Instructor data for one exam: attempts list + live Socket.IO feed. */
 export function useExamLive(examId) {
@@ -18,7 +19,8 @@ export function useExamLive(examId) {
 
   useEffect(() => {
     if (!examId) return;
-    const socket = io({ auth: { token: session.token } });
+    const opts = { auth: { token: session.token } };
+    const socket = API_URL ? io(API_URL, opts) : io(opts);
     const join = () => socket.emit('join-exam', examId, (ack) => setConn(ack?.ok ? 'live' : 'error'));
     socket.on('connect', join);
     socket.on('disconnect', () => setConn('reconnecting'));

@@ -8,6 +8,7 @@ import cors from 'cors';
 import { Server } from 'socket.io';
 import { query, ensureSchema } from './db.js';
 import { verifyToken } from './auth.js';
+import { originMatcher } from './origins.js';
 import authRoutes from './routes/auth.js';
 import examRoutes from './routes/exams.js';
 import attemptRoutes from './routes/attempts.js';
@@ -17,7 +18,8 @@ for (const k of ['DATABASE_URL', 'JWT_SECRET']) {
 }
 
 const PORT = Number(process.env.PORT) || 4000;
-const ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+// Frontend origins allowed to call the API (e.g. the Vercel site). See origins.js.
+const ORIGIN = originMatcher(process.env.CLIENT_ORIGIN || 'http://localhost:5173');
 const CLIENT_DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'client', 'dist');
 const SERVE_CLIENT = fs.existsSync(path.join(CLIENT_DIST, 'index.html'));
 
