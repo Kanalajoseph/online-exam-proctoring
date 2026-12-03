@@ -71,8 +71,15 @@ io.on('connection', (socket) => {
   });
 });
 
-ensureSchema()
-  .then((created) => console.log(created ? '[db] connected — empty database, schema + seed data created' : '[db] connected'))
-  .catch((e) => console.error('[db] NOT reachable — is `docker compose up -d` running?', e.message));
+// Connect + create schema on an empty database; retry while the database is still starting.
+(async function initDb(attempt = 1) {
+  try {
+    const created = await ensureSchema();
+    console.log(created ? '[db] connected — empty database, schema + seed data created' : '[db] connected');
+  } catch (e) {
+    console.error(`[db] not reachable (attempt ${attempt}) — is the database running?`, e.message);
+    if (attempt < 30) setTimeout(() => initDb(attempt + 1), 2000);
+  }
+})();
 
 server.listen(PORT, () => console.log(`[server] listening on port ${PORT}${SERVE_CLIENT ? ' (serving client/dist)' : ''}`));

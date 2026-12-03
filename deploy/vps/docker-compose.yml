@@ -1,0 +1,49 @@
+# Backend stack for a VPS: PostgreSQL + API + Cloudflare tunnel (public HTTPS URL).
+# Self-contained: no host ports are published except the API on 127.0.0.1 for local checks.
+#   cd deploy/vps && cp .env.example .env  (set JWT_SECRET, CLIENT_ORIGIN)
+#   docker compose -p proctor up -d --build
+#   docker compose -p proctor logs tunnel | grep trycloudflare   -> public backend URL
+name: proctor
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: proctor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-proctor}
+      POSTGRES_DB: proctor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proctor -d proctor"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ../../server
+    image: proctor-api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgres://proctor:${DB_PASSWORD:-proctor}@db:5432/proctor
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-https://*.vercel.app}
+    ports:
+      - "127.0.0.1:4600:4000"
+
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    depends_on:
+      - api
+    # Quick tunnel: free random https://<name>.trycloudflare.com URL (changes if this container is recreated).
+    # For a fixed URL, use a named tunnel: command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    command: tunnel --no-autoupdate --url http://api:4000
+
+volumes:
+  pgdata:
